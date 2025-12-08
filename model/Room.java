@@ -12,8 +12,6 @@ public class Room {
     private int currentUsers;
     private String roomType; // e.g., "study", "chat", "private"
     private String creator;  // username of room creator
-    
-
 
     public Room(String name, String roomType, String creator) {
         this.roomId = UUID.randomUUID().toString();
@@ -74,6 +72,8 @@ public class Room {
     public String getCreator() {
         return creator;
     }
+  
+
 
     // seat assignment
     public boolean takeSeat(int seatNumber, String username) {

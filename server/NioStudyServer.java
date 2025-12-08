@@ -5,10 +5,12 @@ import java.net.InetSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.*;
 import java.util.Iterator;
+
 import model.Room;
 import model.Seat;
 
 public class NioStudyServer {
+
     private Selector selector;
     private ServerSocketChannel serverChannel;
     private static final int PORT = 5000;
@@ -28,12 +30,14 @@ public class NioStudyServer {
         while (true) {
             selector.select();
             Iterator<SelectionKey> iterator = selector.selectedKeys().iterator();
+
             while (iterator.hasNext()) {
                 SelectionKey key = iterator.next();
                 iterator.remove();
 
                 if (key.isAcceptable()) {
                     handleAccept(key);
+
                 } else if (key.isReadable()) {
                     handleRead(key);
                 }
@@ -49,26 +53,33 @@ public class NioStudyServer {
         System.out.println("Client connected: " + client.getRemoteAddress());
     }
 
-    private void handleRead(SelectionKey key) throws IOException {
+    private void handleRead(SelectionKey key) {
         SocketChannel client = (SocketChannel) key.channel();
         ByteBuffer buffer = ByteBuffer.allocate(1024);
-        int read = client.read(buffer);
 
-        if (read == -1) {
-            System.out.println("Client disconnected");
-            client.close();
+        try {
+            int read = client.read(buffer);
+
+            if (read == -1) {
+                System.out.println("Client disconnected normally");
+                client.close();
+                key.cancel();
+                return;
+            }
+
+            buffer.flip();
+            String msg = new String(buffer.array(), 0, buffer.limit());
+            System.out.println("Received: " + msg);
+
+            String response = processCommand(msg.trim());
+            ByteBuffer out = ByteBuffer.wrap((response + "\n").getBytes());
+            client.write(out);
+
+        } catch (IOException e) {
+            System.out.println("Client disconnected unexpectedly: " + e.getMessage());
+            try { client.close(); } catch (Exception ignore) {}
             key.cancel();
-            return;
         }
-
-        buffer.flip();
-        String msg = new String(buffer.array(), 0, buffer.limit());
-        System.out.println("Received: " + msg);
-
-        String response = processCommand(msg.trim());
-
-        ByteBuffer out = ByteBuffer.wrap((response + "\n").getBytes());
-        client.write(out);
     }
 
     private String processCommand(String msg) {
@@ -86,18 +97,17 @@ public class NioStudyServer {
             String pwd = parts[2];
             return userManager.register(id, pwd) ? "SIGNUP_OK" : "SIGNUP_DUPLICATE";
         }
-     // ✅ ✅ LEAVE_SEAT（離開座位但不離開房間）
+
+        // ✅ ✅ LEAVE_SEAT（離開座位但不離開房間）
         if (cmd.equals("LEAVE_SEAT")) {
             String roomId = parts[1];
             String username = parts[2];
-
             Room room = roomManager.getRoom(roomId);
             if (room != null) {
                 room.leaveSeat(username);
             }
             return "LEAVE_SEAT_OK";
         }
-
 
         // ✅ CREATE_ROOM
         if (cmd.equals("CREATE_ROOM")) {
@@ -116,12 +126,11 @@ public class NioStudyServer {
         // ✅ ROOM_LIST
         if (cmd.equals("ROOM_LIST")) {
             StringBuilder sb = new StringBuilder("ROOM_LIST|");
-
             for (Room r : roomManager.getAllRooms()) {
                 sb.append(r.getRoomId()).append(",")
-                  .append(r.getName()).append(",")
-                  .append(r.getRoomType()).append(",")
-                  .append(r.getCreator()).append(";");
+                        .append(r.getName()).append(",")
+                        .append(r.getRoomType()).append(",")
+                        .append(r.getCreator()).append(";");
             }
             return sb.toString();
         }
@@ -142,6 +151,8 @@ public class NioStudyServer {
             }
             return "ENTER_ROOM_FAIL|FULL";
         }
+
+        // ✅ ✅ TAKE_SEAT（自由選座）
      // ✅ ✅ TAKE_SEAT（自由選座）
         if (cmd.equals("TAKE_SEAT")) {
             String roomId = parts[1];
@@ -167,7 +178,6 @@ public class NioStudyServer {
         }
 
 
-
         // ✅ ✅ GET_SEATS（回傳座位狀態）
         if (cmd.equals("GET_SEATS")) {
             String roomId = parts[1];
@@ -178,12 +188,12 @@ public class NioStudyServer {
             room.getSeats().forEach(seat -> {
                 if (seat.isTaken()) {
                     sb.append(seat.getNumber()).append(",")
-                      .append(seat.getUser()).append(";");
+                            .append(seat.getUser()).append(";");
                 }
             });
+
             return sb.toString();
         }
-
 
         // ✅ ✅ LEAVE_ROOM（釋放座位）
         if (cmd.equals("LEAVE_ROOM")) {
@@ -194,6 +204,7 @@ public class NioStudyServer {
             if (room != null) {
                 room.leaveSeat(username);
             }
+
             return "LEAVE_ROOM_OK";
         }
 
