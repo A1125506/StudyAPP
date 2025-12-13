@@ -95,4 +95,3 @@ public class TimeLogPanel extends JPanel {
         });
     }
 }
-
