@@ -3,6 +3,8 @@ package model;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class Room {
     private String roomId;
@@ -12,6 +14,11 @@ public class Room {
     private int currentUsers;
     private String roomType; // e.g., "study", "chat", "private"
     private String creator;  // username of room creator
+    
+    // ✅ 聊天訊息功能
+    private List<ChatMessage> chatMessages = new ArrayList<>();
+    
+
 
     public Room(String name, String roomType, String creator) {
         this.roomId = UUID.randomUUID().toString();
@@ -72,8 +79,6 @@ public class Room {
     public String getCreator() {
         return creator;
     }
-  
-
 
     // seat assignment
     public boolean takeSeat(int seatNumber, String username) {
@@ -92,6 +97,55 @@ public class Room {
                 decrementUsers();
                 break;
             }
+        }
+    }
+    
+    // ✅ 聊天功能
+    public void addChatMessage(String username, String message) {
+        ChatMessage msg = new ChatMessage(username, message, LocalDateTime.now());
+        chatMessages.add(msg);
+    }
+    
+    public List<ChatMessage> getChatMessages() {
+        return new ArrayList<>(chatMessages);
+    }
+    
+    public String getChatMessagesAsString() {
+        StringBuilder sb = new StringBuilder();
+        for (ChatMessage msg : chatMessages) {
+            sb.append(msg.toString()).append("\n");
+        }
+        return sb.toString();
+    }
+    
+    // ✅ 聊天訊息內部類
+    public static class ChatMessage {
+        private String username;
+        private String message;
+        private LocalDateTime timestamp;
+        private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        
+        public ChatMessage(String username, String message, LocalDateTime timestamp) {
+            this.username = username;
+            this.message = message;
+            this.timestamp = timestamp;
+        }
+        
+        public String getUsername() {
+            return username;
+        }
+        
+        public String getMessage() {
+            return message;
+        }
+        
+        public LocalDateTime getTimestamp() {
+            return timestamp;
+        }
+        
+        @Override
+        public String toString() {
+            return "[" + timestamp.format(formatter) + "] " + username + ": " + message;
         }
     }
 }
